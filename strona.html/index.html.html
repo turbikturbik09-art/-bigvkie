@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIGVKIE</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+:root{
+  --blue:#00d9ff;
+  --violet:#b52cff;
+  --pink:#ff33cc;
+}
+
+html,body{
+  width:100%;
+  height:100%;
+}
+
+body{
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(0,92,150,.23), transparent 32%),
+    #000;
+  color:#fff;
+  font-family:Arial,Helvetica,sans-serif;
+}
+
+canvas{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:0;
+}
+
+#glow{
+  position:fixed;
+  top:50%;
+  left:50%;
+  width:min(70vw,850px);
+  height:min(70vw,850px);
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(0,217,255,.18),rgba(0,100,255,.05) 42%,transparent 70%);
+  filter:blur(14px);
+  opacity:0;
+  z-index:1;
+  pointer-events:none;
+  transition:opacity 1s;
+}
+
+#glow.visible{
+  opacity:1;
+}
+
+
+.energyRing{
+  position:fixed;
+  top:50%;
+  left:50%;
+  width:min(52vw,640px);
+  aspect-ratio:1;
+  border-radius:50%;
+  border:1px solid rgba(0,217,255,.22);
+  opacity:0;
+  z-index:2;
+  pointer-events:none;
+  transform:translate(-50%,-50%) scale(.7);
+  transition:opacity 1s,transform 1s;
+  box-shadow:
+    0 0 18px rgba(0,217,255,.18),
+    inset 0 0 18px rgba(0,217,255,.1);
+}
+
+.energyRing.visible{
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1);
+}
+
+#ringOne{
+  animation:ringSpin 12s linear infinite;
+  border-top-color:rgba(0,217,255,.8);
+  border-right-color:transparent;
+}
+
+#ringTwo{
+  width:min(65vw,790px);
+  animation:ringSpinReverse 18s linear infinite;
+  border-bottom-color:rgba(181,44,255,.65);
+  border-left-color:transparent;
+}
+
+@keyframes ringSpin{
+  from{rotate:0deg;}
+  to{rotate:360deg;}
+}
+
+@keyframes ringSpinReverse{
+  from{rotate:360deg;}
+  to{rotate:0deg;}
+}
+
+#flash{
+  position:fixed;
+  inset:0;
+  background:#fff;
+  opacity:0;
+  pointer-events:none;
+  z-index:20;
+  transition:opacity .12s;
+}
+
+#scanlines{
+  position:fixed;
+  inset:0;
+  z-index:8;
+  pointer-events:none;
+  opacity:.12;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgba(255,255,255,.18) 4px
+  );
+}
+
+#startButton{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:30;
+  padding:18px 30px;
+  border:2px solid var(--blue);
+  border-radius:14px;
+  background:rgba(0,0,0,.78);
+  color:var(--blue);
+  font-size:clamp(16px,2.5vw,23px);
+  font-weight:900;
+  letter-spacing:2px;
+  cursor:pointer;
+  box-shadow:
+    0 0 8px var(--blue),
+    0 0 25px rgba(0,217,255,.75),
+    inset 0 0 14px rgba(0,217,255,.12);
+  transition:transform .2s,background .2s,color .2s,box-shadow .2s;
+}
+
+#startButton:hover{
+  transform:translate(-50%,-50%) scale(1.05);
+  background:var(--blue);
+  color:#001014;
+  box-shadow:
+    0 0 15px var(--blue),
+    0 0 45px var(--blue);
+}
+
+#startButton:active{
+  transform:translate(-50%,-50%) scale(.98);
+}
+
+.title{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:5;
+  white-space:nowrap;
+  user-select:none;
+  text-align:center;
+}
+
+#boss{
+  display:none;
+  font-size:clamp(70px,14vw,180px);
+  font-weight:1000;
+  letter-spacing:4px;
+  color:#fff;
+  text-shadow:
+    0 0 8px #fff,
+    0 0 25px rgba(255,255,255,.9),
+    0 0 65px rgba(255,255,255,.6);
+}
+
+#bigvkie{
+  opacity:0;
+  font-size:clamp(58px,12vw,155px);
+  font-weight:1000;
+  letter-spacing:2px;
+  color:var(--blue);
+  text-shadow:
+    0 0 4px var(--blue),
+    0 0 14px var(--blue),
+    0 0 34px rgba(0,130,255,.9);
+  transition:opacity .35s;
+}
+
+#bigvkie.visible{
+  opacity:1;
+  animation:glitch .2s infinite,pulse 1.05s ease-in-out infinite;
+}
+
+#credit{
+  position:fixed;
+  right:24px;
+  bottom:22px;
+  z-index:7;
+  opacity:0;
+  transform:translateX(18px);
+  padding:10px 14px;
+  border:1px solid rgba(255,120,232,.9);
+  border-radius:9px;
+  background:rgba(8,0,12,.82);
+  color:#ff8bea;
+  font-size:clamp(14px,1.5vw,20px);
+  font-weight:1000;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  text-shadow:0 0 3px rgba(255,91,226,.8);
+  box-shadow:
+    0 0 7px rgba(255,91,226,.32),
+    inset 0 0 6px rgba(255,91,226,.08);
+  backdrop-filter:blur(3px);
+  transition:opacity .9s,transform .9s;
+}
+
+#credit.visible{
+  opacity:1;
+  transform:translateX(0);
+  animation:creditGlow 2.2s ease-in-out infinite;
+}
+
+#muteButton{
+  position:fixed;
+  top:18px;
+  right:18px;
+  z-index:30;
+  display:none;
+  padding:10px 13px;
+  border:1px solid var(--blue);
+  border-radius:9px;
+  background:rgba(0,0,0,.72);
+  color:var(--blue);
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+  box-shadow:0 0 10px rgba(0,217,255,.5);
+}
+
+#hint{
+  position:fixed;
+  left:50%;
+  bottom:24px;
+  transform:translateX(-50%);
+  z-index:6;
+  opacity:0;
+  color:rgba(255,255,255,.55);
+  font-size:12px;
+  letter-spacing:2px;
+  transition:opacity 1s;
+  white-space:nowrap;
+}
+
+#hint.visible{
+  opacity:1;
+}
+
+.shake{
+  animation:shake .45s linear;
+}
+
+@keyframes zoomBoss{
+  0%{
+    transform:translate(-50%,-50%) scale(.65);
+    opacity:0;
+    filter:blur(2px);
+  }
+  15%{
+    opacity:1;
+    filter:blur(0);
+  }
+  72%{
+    opacity:1;
+  }
+  100%{
+    transform:translate(-50%,-50%) scale(7);
+    opacity:0;
+    filter:blur(5px);
+  }
+}
+
+@keyframes glitch{
+  0%,100%{transform:translate(-50%,-50%);}
+  20%{transform:translate(calc(-50% - 3px),calc(-50% + 2px));}
+  40%{transform:translate(calc(-50% + 3px),calc(-50% - 2px));}
+  60%{transform:translate(calc(-50% - 2px),calc(-50% - 2px));}
+  80%{transform:translate(calc(-50% + 2px),calc(-50% + 3px));}
+}
+
+@keyframes pulse{
+  0%,100%{scale:1;}
+  50%{scale:1.055;}
+}
+
+@keyframes shake{
+  0%,100%{transform:translate(0);}
+  20%{transform:translate(-7px,4px);}
+  40%{transform:translate(7px,-4px);}
+  60%{transform:translate(-5px,-3px);}
+  80%{transform:translate(5px,3px);}
+}
+
+@keyframes ringPulse{
+  0%{
+    transform:translate(-50%,-50%) scale(.6);
+    opacity:0;
+  }
+  20%{
+    opacity:.55;
+  }
+  100%{
+    transform:translate(-50%,-50%) scale(1.35);
+    opacity:0;
+  }
+}
+
+@keyframes creditGlow{
+  0%,100%{
+    text-shadow:
+      0 0 2px #ff5be2,
+      0 0 6px rgba(255,91,226,.75);
+  }
+  50%{
+    text-shadow:
+      0 0 3px #ff5be2,
+      0 0 9px rgba(255,91,226,.9);
+  }
+}
+
+@media (max-width:650px){
+  #credit{
+    right:12px;
+    bottom:12px;
+  }
+
+  #hint{
+    bottom:48px;
+    font-size:10px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="stars"></canvas>
+<div id="glow"></div>
+<div id="ringOne" class="energyRing"></div>
+<div id="ringTwo" class="energyRing"></div>
+<div id="flash"></div>
+<div id="scanlines"></div>
+
+<button id="startButton">KLIKNIJ, ABY URUCHOMIĆ</button>
+<button id="muteButton">WYCISZ</button>
+
+<h1 id="boss" class="title">BOSS</h1>
+<h1 id="bigvkie" class="title">#BIGVKIE</h1>
+
+<div id="credit">BY TVRBIK</div>
+<div id="hint">SPACJA = WYCISZ / WŁĄCZ DŹWIĘK</div>
+
+<audio id="music" preload="auto">
+  <source src="frajer-pompka.mp4.mp4" type="audio/mp4">
+</audio>
+
+<script>
+const canvas = document.getElementById("stars");
+const ctx = canvas.getContext("2d");
+
+const startButton = document.getElementById("startButton");
+const muteButton = document.getElementById("muteButton");
+const boss = document.getElementById("boss");
+const bigvkie = document.getElementById("bigvkie");
+const credit = document.getElementById("credit");
+const hint = document.getElementById("hint");
+const flash = document.getElementById("flash");
+const glow = document.getElementById("glow");
+const ringOne = document.getElementById("ringOne");
+const ringTwo = document.getElementById("ringTwo");
+const music = document.getElementById("music");
+
+let stars = [];
+let starSpeed = 0.45;
+let introStarted = false;
+let targetVolume = 0.9;
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  createStars();
+}
+
+function createStars(){
+  const amount = Math.min(520, Math.max(220, Math.floor(window.innerWidth * 0.42)));
+
+  stars = Array.from({length: amount}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    radius: Math.random() * 1.8 + 0.25,
+    speed: Math.random() * 1.2 + 0.25,
+    alpha: Math.random() * 0.75 + 0.2,
+    stretch: Math.random() * 5 + 1
+  }));
+}
+
+function drawStars(){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for(const star of stars){
+    const trail = Math.max(1, star.stretch * starSpeed);
+
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(255,255,255,${star.alpha})`;
+    ctx.lineWidth = star.radius;
+    ctx.moveTo(star.x, star.y);
+    ctx.lineTo(star.x, star.y + trail);
+    ctx.stroke();
+
+    star.y += star.speed * starSpeed;
+
+    if(star.y > canvas.height + 20){
+      star.y = -20;
+      star.x = Math.random() * canvas.width;
+    }
+  }
+
+  requestAnimationFrame(drawStars);
+}
+
+function showFlash(){
+  flash.style.opacity = "1";
+
+  setTimeout(() => {
+    flash.style.opacity = "0";
+  }, 130);
+}
+
+function fadeInMusic(){
+  let volume = 0;
+  music.volume = 0;
+
+  const fade = setInterval(() => {
+    volume += 0.035;
+
+    if(volume >= targetVolume){
+      volume = targetVolume;
+      clearInterval(fade);
+    }
+
+    music.volume = volume;
+  }, 70);
+}
+
+function toggleMute(){
+  music.muted = !music.muted;
+  muteButton.textContent = music.muted ? "WŁĄCZ DŹWIĘK" : "WYCISZ";
+}
+
+function startIntro(){
+  if(introStarted) return;
+  introStarted = true;
+
+  startButton.style.display = "none";
+  muteButton.style.display = "block";
+
+  music.currentTime = 0;
+  music.volume = 0;
+
+  music.play().catch(() => {
+    alert("Nie udało się uruchomić muzyki. Sprawdź, czy plik frajer-pompka.mp4.mp4 jest obok index.html.");
+  });
+
+  boss.style.display = "block";
+  boss.style.animation = "zoomBoss 3s cubic-bezier(.16,.76,.32,1) forwards";
+  starSpeed = 2.2;
+
+  setTimeout(() => {
+    showFlash();
+    document.body.classList.add("shake");
+
+    setTimeout(() => {
+      document.body.classList.remove("shake");
+    }, 450);
+
+    boss.style.display = "none";
+    bigvkie.classList.add("visible");
+    credit.classList.add("visible");
+    hint.classList.add("visible");
+    glow.classList.add("visible");
+    ringOne.classList.add("visible");
+    ringTwo.classList.add("visible");
+
+    starSpeed = 10;
+    fadeInMusic();
+
+    setTimeout(() => {
+      starSpeed = 2.6;
+    }, 1300);
+  }, 3000);
+}
+
+startButton.addEventListener("click", startIntro);
+muteButton.addEventListener("click", toggleMute);
+
+document.addEventListener("keydown", event => {
+  if(event.code === "Space" && introStarted){
+    event.preventDefault();
+    toggleMute();
+  }
+});
+
+
+document.addEventListener("mousemove", event => {
+  if(!introStarted) return;
+
+  const x = (event.clientX / window.innerWidth - 0.5) * 10;
+  const y = (event.clientY / window.innerHeight - 0.5) * 10;
+
+  glow.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+});
+
+window.addEventListener("resize", resizeCanvas);
+
+resizeCanvas();
+drawStars();
+</script>
+
+</body>
+</html>
